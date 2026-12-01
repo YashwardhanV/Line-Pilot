@@ -4,18 +4,24 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Text and surfaces.
         ink: "#111827",
-        canvas: "#f3f6ff",
-        violet: "#6558f5",
-        aqua: "#a7f3e3",
-        paper: "#ffffff",
+        muted: "#545A6E",
+        canvas: "#F3F4FA",
+        line: "#E2E4EF",
+        "line-soft": "#EEF0F6",
+        // The dark sidebar and the "now serving" boards.
+        night: "#141627",
+        "night-raised": "#23264A",
+        "night-muted": "#A9AEC4",
+        // Product accent, plus aqua for accents that sit on the dark surfaces.
+        violet: "#5B4FE8",
+        "violet-deep": "#4F43D9",
+        aqua: "#A7F3E3",
       },
       fontFamily: {
         sans: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["Space Grotesk", "Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
-      },
-      boxShadow: {
-        card: "0 24px 70px rgba(37, 43, 91, 0.12)",
       },
     },
   },

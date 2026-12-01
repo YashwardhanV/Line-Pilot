@@ -1,10 +1,11 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { History, LogOut } from "lucide-react";
 import { ApiError, apiRequest, basicAuthorization } from "../api";
-import { QueueBoard } from "../components/QueueBoard";
 import { HistoryTable } from "../components/staff/HistoryTable";
 import { OperatorPanel } from "../components/staff/OperatorPanel";
+import { QueueStats } from "../components/staff/QueueStats";
+import { QueueTable } from "../components/staff/QueueTable";
 import { StaffLogin } from "../components/staff/StaffLogin";
+import { TopBar } from "../components/TopBar";
 import { useQueueEvents } from "../hooks/useQueueEvents";
 import type { AuthUser, HistoryPage, QueueSummary, TokenResponse } from "../types";
 
@@ -106,48 +107,65 @@ export function StaffPage() {
     );
   }
 
+  const upNext = snapshot?.tokens.filter((token) => token.status === "WAITING").slice(0, 3) ?? [];
+  const tabClass = (active: boolean) =>
+    `h-9 rounded-lg px-4 text-sm font-semibold transition-colors ${active ? "bg-white text-ink shadow-[0_0_0_1px_#E2E4EF]" : "text-muted hover:text-ink"}`;
+
   return (
-    <div className="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-12">
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-violet">Signed in as {user.displayName}{user.counterLabel ? ` · ${user.counterLabel}` : ""}</p>
-          <h1 className="mt-1 font-display text-4xl font-bold tracking-tight">Service control room</h1>
+    <>
+      <TopBar connectionState={connectionState} updatedAt={snapshot?.generatedAt}>
+        <span className="text-right leading-tight">
+          <span className="block font-bold">{user.displayName}</span>
+          {user.counterLabel ? <span className="text-xs text-muted">{user.counterLabel}</span> : null}
+        </span>
+        <button type="button" onClick={signOut} className="button-secondary h-9 px-3.5">Sign out</button>
+      </TopBar>
+
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 py-8 lg:px-10 lg:py-9">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <h1 className="font-display text-4xl font-bold leading-none tracking-[-0.035em] sm:text-[40px]">Service control room</h1>
+            <p className="mt-2.5 text-[15px] text-muted">Call, serve and close tokens. Two counters can never claim the same customer.</p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            <label htmlFor="queue-select" className="text-[13px] font-semibold text-muted">Queue</label>
+            <select id="queue-select" className="field w-auto min-w-56 font-semibold" value={selectedQueueId ?? ""} onChange={(event) => { setSelectedQueueId(Number(event.target.value)); setHistoryPage(0); }}>
+              {queues.map((queue) => <option key={queue.id} value={queue.id}>{queue.name}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="queue-select" className="sr-only">Select queue</label>
-          <select id="queue-select" className="field w-auto min-w-56" value={selectedQueueId ?? ""} onChange={(event) => { setSelectedQueueId(Number(event.target.value)); setHistoryPage(0); }}>
-            {queues.map((queue) => <option key={queue.id} value={queue.id}>{queue.name}</option>)}
-          </select>
-          <button type="button" onClick={signOut} className="button-secondary"><LogOut size={17} /> Sign out</button>
+
+        <div className="flex w-fit gap-1 rounded-[10px] bg-line-soft p-1" role="tablist" aria-label="Staff console views">
+          <button type="button" role="tab" aria-selected={view === "operate"} onClick={() => setView("operate")} className={tabClass(view === "operate")}>Operate</button>
+          <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")} className={tabClass(view === "history")}>History</button>
         </div>
-      </div>
 
-      <div className="mb-6 flex gap-2 border-b border-ink/10" role="tablist" aria-label="Staff dashboard views">
-        <button type="button" role="tab" aria-selected={view === "operate"} onClick={() => setView("operate")} className={`border-b-2 px-4 py-3 text-sm font-semibold ${view === "operate" ? "border-violet text-ink" : "border-transparent text-ink/50"}`}>Operate queue</button>
-        <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")} className={`border-b-2 px-4 py-3 text-sm font-semibold ${view === "history" ? "border-violet text-ink" : "border-transparent text-ink/50"}`}><span className="inline-flex items-center gap-2"><History size={16} /> History</span></button>
-      </div>
+        {error ? <p className="rounded-xl border border-[#F8C9C9] bg-[#FDE7E7] px-4 py-3 text-sm font-medium text-[#A32020]" role="alert">{error}</p> : null}
 
-      {error ? <p className="mb-5 rounded-2xl bg-rose-100 px-4 py-3 text-sm font-medium text-rose-800" role="alert">{error}</p> : null}
-
-      {view === "operate" ? (
-        <div className="grid items-start gap-6 lg:grid-cols-[0.65fr_1.35fr]">
-          <OperatorPanel
-            assignedToken={assignedToken}
-            staffName={user.displayName}
-            counterLabel={user.counterLabel}
-            queueId={selectedQueueId}
-            busy={busy}
-            onAction={(path) => void perform(path)}
+        {view === "operate" ? (
+          <>
+            <div className="grid items-stretch gap-4 lg:grid-cols-[1.5fr_1fr]">
+              <OperatorPanel
+                assignedToken={assignedToken}
+                counterLabel={user.counterLabel}
+                upNext={upNext}
+                waitingCount={snapshot?.waitingCount ?? 0}
+                queueId={selectedQueueId}
+                busy={busy}
+                onAction={(path) => void perform(path)}
+              />
+              <QueueStats snapshot={snapshot} />
+            </div>
+            <QueueTable snapshot={snapshot} />
+          </>
+        ) : (
+          <HistoryTable
+            history={history}
+            onPrevious={() => setHistoryPage((page) => Math.max(0, page - 1))}
+            onNext={() => setHistoryPage((page) => page + 1)}
           />
-          <QueueBoard snapshot={snapshot} connectionState={connectionState} />
-        </div>
-      ) : (
-        <HistoryTable
-          history={history}
-          onPrevious={() => setHistoryPage((page) => Math.max(0, page - 1))}
-          onNext={() => setHistoryPage((page) => page + 1)}
-        />
-      )}
-    </div>
+        )}
+      </div>
+    </>
   );
 }
