@@ -2,6 +2,8 @@
 
 A digital queue for service desks. Customers take a token (like `A-007`) from their phone, see their place in line live, and get a text when it's their turn. Staff call the next customer, mark no-shows and complete service.
 
+**Live demo:** [line-pilot.vercel.app](https://line-pilot.vercel.app) — take a token as a customer, then open [/staff](https://line-pilot.vercel.app/staff) (`staff1` / `demo123`) to call it. The first load can take ~15s while the backend wakes up.
+
 Built by **Yashwardhan Verma** · [GitHub](https://github.com/YashwardhanV) · [LinkedIn](https://www.linkedin.com/in/yashwardhanv)
 
 **Stack:** Java 21 · Spring Boot 3 · PostgreSQL 16 · React 18 + TypeScript + Tailwind · Docker Compose
