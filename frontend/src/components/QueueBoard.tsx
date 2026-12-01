@@ -1,79 +1,72 @@
-import { Clock3, Radio, UsersRound } from "lucide-react";
 import type { QueueSnapshot } from "../types";
 import { StatusBadge } from "./StatusBadge";
 
-interface QueueBoardProps {
-  snapshot: QueueSnapshot | null;
-  connectionState: "idle" | "live" | "reconnecting";
-}
-
-export function QueueBoard({ snapshot, connectionState }: QueueBoardProps) {
+/** The public board customers watch: who is at which counter, and who is coming up. */
+export function QueueBoard({ snapshot }: { snapshot: QueueSnapshot | null }) {
   if (!snapshot) {
-    return <div className="h-80 animate-pulse rounded-[2rem] border border-white bg-white/55 shadow-card" aria-label="Loading live queue" />;
+    return <div className="panel h-80 animate-pulse" aria-label="Loading live queue" />;
   }
 
-  const active = snapshot.tokens.filter((token) => token.status === "CALLED" || token.status === "SERVING");
+  const atCounters = snapshot.tokens.filter((token) => token.status === "CALLED" || token.status === "SERVING");
   const waiting = snapshot.tokens.filter((token) => token.status === "WAITING").slice(0, 8);
 
   return (
-    <section className="overflow-hidden rounded-[2rem] border border-white bg-white/90 shadow-card" aria-labelledby="live-board-title">
-      <div className="relative flex flex-col gap-5 overflow-hidden bg-ink p-6 text-white sm:flex-row sm:items-start sm:justify-between lg:p-8">
-        <div className="absolute -right-12 -top-20 h-52 w-52 rounded-full bg-violet/50 blur-3xl" />
-        <div className="relative">
-          <div className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-aqua">
-            <Radio size={15} aria-hidden="true" />
-            <span>{connectionState === "live" ? "Live board" : "Reconnecting"}</span>
-          </div>
-          <h2 id="live-board-title" className="font-display text-3xl font-bold">{snapshot.queueName}</h2>
-          <p className="mt-1 text-white/60">{snapshot.location}</p>
+    <section className="panel overflow-hidden" aria-labelledby="live-board-title">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-[18px] sm:px-6">
+        <div>
+          <h2 id="live-board-title" className="font-display text-xl font-bold tracking-[-0.02em]">{snapshot.queueName}</h2>
+          <p className="mt-0.5 text-[13px] text-muted">{snapshot.location}</p>
         </div>
-        <span className={`relative w-fit rounded-full px-3 py-1 text-sm font-semibold ${snapshot.open ? "bg-aqua text-ink" : "bg-white/10 text-white/70"}`}>
+        <span className={`inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold ${snapshot.open ? "bg-[#E3F7EF] text-[#11633F]" : "bg-line-soft text-muted"}`}>
           {snapshot.open ? "Open for joining" : "Closed to new joins"}
         </span>
       </div>
 
-      <div className="grid border-b border-ink/10 sm:grid-cols-2 sm:divide-x sm:divide-ink/10">
-        <div className="p-6 lg:p-8">
-          <p className="flex items-center gap-2 text-sm text-ink/50"><UsersRound size={17} /> Waiting</p>
-          <p className="mt-2 font-display text-5xl font-bold">{snapshot.waitingCount}</p>
+      <dl className="grid grid-cols-2 border-b border-line">
+        <div className="border-r border-line-soft px-5 py-[18px] sm:px-6">
+          <dt className="text-[13px] font-semibold text-muted">Waiting</dt>
+          <dd className="mt-1.5 font-display text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{snapshot.waitingCount}</dd>
         </div>
-        <div className="p-6 lg:p-8">
-          <p className="flex items-center gap-2 text-sm text-ink/50"><Clock3 size={17} /> Estimated queue time</p>
-          <p className="mt-2 font-display text-5xl font-bold">{snapshot.estimatedWaitMinutes}<span className="ml-2 text-xl text-ink/35">min</span></p>
+        <div className="px-5 py-[18px] sm:px-6">
+          <dt className="text-[13px] font-semibold text-muted">Est. queue time</dt>
+          <dd className="mt-1.5 font-display text-[34px] font-semibold leading-none tracking-[-0.03em] tabular-nums">
+            {snapshot.estimatedWaitMinutes}<span className="text-lg text-muted"> min</span>
+          </dd>
         </div>
-      </div>
+      </dl>
 
-      <div className="grid gap-8 p-6 lg:grid-cols-[0.8fr_1.2fr] lg:p-8">
+      <div className="grid gap-6 px-5 py-6 sm:px-6 lg:grid-cols-2">
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-ink/40">Now serving</h3>
-          <div className="mt-4 space-y-3">
-            {active.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-ink/15 p-5 text-sm text-ink/45">No token is being served yet.</p>
-            ) : active.map((token) => (
-              <div key={token.id} className="rounded-2xl bg-violet/5 p-5 text-ink ring-1 ring-violet/10">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="font-display text-3xl font-bold">{token.displayNumber}</p>
-                  {token.counterLabel ? <p className="font-display text-lg font-bold text-violet">→ {token.counterLabel}</p> : null}
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3">
+          <h3 className="text-[13px] font-semibold text-muted">At the counters</h3>
+          {atCounters.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">No one is being served yet.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line-soft">
+              {atCounters.map((token) => (
+                <li key={token.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="flex items-baseline gap-3">
+                    <span className="font-display text-2xl font-semibold tracking-[-0.03em] tabular-nums">{token.displayNumber}</span>
+                    {token.counterLabel ? <span className="text-sm font-semibold text-violet-deep">{token.counterLabel}</span> : null}
+                  </span>
                   <StatusBadge status={token.status} />
-                  <span className="text-xs text-ink/55">{token.claimedBy}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div>
-          <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-ink/40">Coming up</h3>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-            {waiting.length === 0 ? (
-              <p className="col-span-full rounded-2xl border border-dashed border-ink/15 p-5 text-sm text-ink/45">The waiting line is clear.</p>
-            ) : waiting.map((token) => (
-              <div key={token.id} className="rounded-2xl border border-ink/10 bg-canvas px-4 py-5 text-center">
-                <span className="font-display text-xl font-bold">{token.displayNumber}</span>
-              </div>
-            ))}
-          </div>
+          <h3 className="text-[13px] font-semibold text-muted">Coming up</h3>
+          {waiting.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">The waiting line is clear.</p>
+          ) : (
+            <ol className="mt-3 flex flex-wrap gap-2">
+              {waiting.map((token) => (
+                <li key={token.id} className="inline-flex h-9 items-center rounded-lg bg-line-soft px-3 font-display text-base font-semibold tabular-nums">
+                  {token.displayNumber}
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
     </section>

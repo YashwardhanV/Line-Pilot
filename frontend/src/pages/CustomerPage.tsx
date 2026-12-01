@@ -1,15 +1,14 @@
-import { ArrowRight, Clock3, MapPin, Radio, ShieldCheck, UsersRound } from "lucide-react";
 import { FormEvent, useEffect, useState } from "react";
 import { ApiError, apiRequest } from "../api";
 import { QueueBoard } from "../components/QueueBoard";
 import { TicketCard } from "../components/TicketCard";
+import { TopBar } from "../components/TopBar";
 import { useQueueEvents } from "../hooks/useQueueEvents";
 import { requestTurnAlertPermission, useTurnAlert } from "../hooks/useTurnAlert";
 import { isActive, withLivePosition } from "../queuePosition";
 import type { QueueSummary, TokenResponse } from "../types";
 
 const TRACKING_KEY = "linepilot:token-public-id:v1";
-const JOIN_STEPS = [["01", "Choose"], ["02", "Join"], ["03", "Track live"]] as const;
 
 function messageFrom(error: unknown) {
   return error instanceof ApiError ? error.message : "Something went wrong. Please try again.";
@@ -117,71 +116,54 @@ export function CustomerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-8 lg:px-8 lg:py-12">
-      <section className="relative overflow-hidden rounded-[2.5rem] bg-ink px-6 py-8 text-white shadow-card sm:px-10 sm:py-12 lg:px-14 lg:py-14">
-        <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-violet/50 blur-3xl" />
-        <div className="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" />
+    <>
+      <TopBar connectionState={connectionState} updatedAt={snapshot?.generatedAt}>
+        <span className="text-muted">No account needed</span>
+      </TopBar>
 
-        <div className="relative grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
-          <div>
-            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-semibold text-aqua">
-              <Radio size={15} aria-hidden="true" /> Your place updates live
-            </p>
-            <h1 className="max-w-2xl font-display text-5xl font-bold leading-[0.98] tracking-[-0.055em] sm:text-6xl lg:text-7xl">
-              Your turn,<br /><span className="text-aqua">without the wait.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-white/65">
-              Choose a service, get a numbered token, and carry on with your day while LinePilot keeps you updated.
-            </p>
-            <ol className="mt-9 grid gap-3 text-sm sm:grid-cols-3" aria-label="How LinePilot works">
-              {JOIN_STEPS.map(([step, label]) => (
-                <li key={step} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                  <span className="font-display text-xs font-bold text-aqua">{step}</span>
-                  <span className="font-semibold text-white/80">{label}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 py-8 lg:px-10 lg:py-9">
+        <div>
+          <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+            Your turn, <span className="text-violet">without the wait.</span>
+          </h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-7 text-muted">
+            Choose a service, get a numbered token, and carry on with your day. This page keeps your place live and tells you when it is your turn.
+          </p>
+        </div>
 
-          <div className="rounded-[2rem] bg-white p-5 text-ink shadow-2xl sm:p-7">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet">Get a token</p>
-                <h2 className="mt-2 font-display text-2xl font-bold">Select your service</h2>
-              </div>
-              <span className="rounded-full bg-aqua/55 px-3 py-1.5 text-xs font-bold">No account needed</span>
-            </div>
-
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="grid items-stretch gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+          <section className="panel p-5 sm:p-6" aria-labelledby="join-heading">
+            <h2 id="join-heading" className="font-display text-xl font-bold tracking-[-0.02em]">Choose a service</h2>
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
               {queues.map((queue) => (
                 <button
                   key={queue.id}
                   type="button"
                   onClick={() => setSelectedQueueId(queue.id)}
-                  className={`rounded-2xl border p-4 text-left transition ${selectedQueueId === queue.id ? "border-violet bg-violet/5 ring-2 ring-violet/10" : "border-ink/10 bg-canvas/60 hover:border-violet/40"}`}
+                  className={`rounded-xl border p-4 text-left transition-colors ${selectedQueueId === queue.id ? "border-violet bg-[#F5F4FF] shadow-[0_0_0_1px_#5B4FE8]" : "border-line bg-white hover:border-[#C9C5FA]"}`}
                   aria-pressed={selectedQueueId === queue.id}
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <span className="flex items-start justify-between gap-3">
                     <span className="font-display font-bold">{queue.name}</span>
-                    <span className={`mt-1 h-2.5 w-2.5 rounded-full ${queue.open ? "bg-emerald-500" : "bg-stone-400"}`} aria-label={queue.open ? "Open" : "Closed"} />
-                  </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-sm text-ink/50"><MapPin size={14} /> {queue.location}</p>
-                  <div className="mt-4 flex gap-4 text-sm font-semibold text-ink/70">
-                    <span className="flex items-center gap-1.5"><UsersRound size={15} /> {queue.waitingCount}</span>
-                    <span className="flex items-center gap-1.5"><Clock3 size={15} /> ~{queue.estimatedWaitMinutes} min</span>
-                  </div>
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${queue.open ? "bg-[#14A06B]" : "bg-[#9CA1B5]"}`} aria-hidden="true" />
+                    <span className="sr-only">{queue.open ? "Open" : "Closed"}</span>
+                  </span>
+                  <span className="mt-1 block text-[13px] text-muted">{queue.location}</span>
+                  <span className="mt-3 block text-[13px] font-semibold tabular-nums">
+                    {queue.waitingCount} waiting · ~{queue.estimatedWaitMinutes} min
+                  </span>
                 </button>
               ))}
             </div>
 
-            <form onSubmit={joinQueue} className="mt-6 border-t border-ink/10 pt-6">
+            <form onSubmit={joinQueue} className="mt-5 border-t border-line pt-5">
               {hasActiveToken && shownToken ? (
-                <p className="mb-4 rounded-2xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-900">
+                <p className="mb-4 rounded-xl border border-[#F5DEA0] bg-[#FEF3D7] px-4 py-3 text-sm font-medium text-[#7A4A00]">
                   You already have token {shownToken.displayNumber} in {shownToken.queueName}. Leave that queue first to take a new token.
                 </p>
               ) : null}
-              <label htmlFor="customer-name" className="text-sm font-semibold">Your name</label>
-              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+              <label htmlFor="customer-name" className="text-[13px] font-semibold">Your name</label>
+              <div className="mt-1.5 flex flex-col gap-2.5 sm:flex-row">
                 <input
                   id="customer-name"
                   className="field flex-1"
@@ -194,15 +176,15 @@ export function CustomerPage() {
                   required
                 />
                 <button type="submit" className="button-primary" disabled={submitting || hasActiveToken || selectedQueueId === null}>
-                  {submitting ? "Joining…" : "Get my token"} <ArrowRight size={17} />
+                  {submitting ? "Joining…" : "Get my token"}
                 </button>
               </div>
-              <label htmlFor="customer-phone" className="mt-4 block text-sm font-semibold">
-                Phone for a "your turn" message <span className="font-normal text-ink/50">(optional)</span>
+              <label htmlFor="customer-phone" className="mt-4 block text-[13px] font-semibold">
+                Phone for a "your turn" message <span className="font-normal text-muted">(optional)</span>
               </label>
               <input
                 id="customer-phone"
-                className="field mt-2 w-full"
+                className="field mt-1.5"
                 type="tel"
                 value={customerPhone}
                 onChange={(event) => setCustomerPhone(event.target.value)}
@@ -210,24 +192,21 @@ export function CustomerPage() {
                 autoComplete="tel"
                 disabled={hasActiveToken}
               />
-              <p className="mt-2 text-xs text-ink/50">We text you when you are called, so you can put your phone away. The number is deleted at the end of the day.</p>
-              {error ? <p className="mt-3 text-sm font-medium text-rose-700" role="alert">{error}</p> : null}
+              <p className="mt-2 text-xs leading-relaxed text-muted">We text you when you are called, so you can put your phone away. The number is deleted at the end of the day.</p>
+              {error ? <p className="mt-3 text-sm font-medium text-[#A32020]" role="alert">{error}</p> : null}
             </form>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      <section className="mt-8 grid items-start gap-6 lg:grid-cols-[0.68fr_1.32fr]">
-        {shownToken ? <TicketCard token={shownToken} onCancel={cancelToken} onRejoin={() => void rejoin()} cancelling={submitting} /> : (
-          <div className="rounded-[2rem] border border-ink/10 bg-white/80 p-7 shadow-card">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-violet/10 text-violet"><ShieldCheck size={23} /></span>
-            <h2 className="mt-5 font-display text-2xl font-bold">Your token appears here</h2>
-            <p className="mt-3 leading-7 text-ink/55">Join a queue above to see your position, wait estimate, and live status in one place.</p>
-            <div className="mt-6 flex items-center gap-2 text-sm font-semibold text-emerald-700"><Radio size={15} /> Live connection ready</div>
-          </div>
-        )}
-        <QueueBoard snapshot={snapshot} connectionState={connectionState} />
-      </section>
-    </div>
+          {shownToken ? <TicketCard token={shownToken} onCancel={cancelToken} onRejoin={() => void rejoin()} cancelling={submitting} /> : (
+            <section className="flex flex-col justify-center rounded-[18px] border border-dashed border-[#CDD0E0] p-7" aria-labelledby="token-placeholder-heading">
+              <h2 id="token-placeholder-heading" className="font-display text-xl font-bold tracking-[-0.02em]">Your token appears here</h2>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">Join a queue to see your number, how many people are ahead of you, and a live wait estimate.</p>
+            </section>
+          )}
+        </div>
+
+        <QueueBoard snapshot={snapshot} />
+      </div>
+    </>
   );
 }

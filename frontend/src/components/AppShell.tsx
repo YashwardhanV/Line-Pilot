@@ -1,53 +1,61 @@
-import { Gauge, Radio, Route } from "lucide-react";
+import { Code2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { BalanceTrailMark, LinePilotMark, SignalDockMark } from "./BrandMarks";
 
 function navClass(isActive: boolean) {
-  return `rounded-xl px-4 py-2 text-sm font-semibold transition ${
-    isActive ? "bg-violet text-white shadow-sm" : "text-ink/60 hover:bg-ink/5 hover:text-ink"
+  return `flex h-10 items-center rounded-[10px] px-3 text-sm font-semibold transition-colors ${
+    isActive ? "bg-violet text-white" : "text-[#B4B8CC] hover:bg-white/5 hover:text-white"
   }`;
 }
+
+const siblingLinkClass =
+  "flex h-9 items-center gap-2.5 rounded-[10px] px-3 text-[13px] font-medium text-[#B4B8CC] transition-colors hover:bg-white/5 hover:text-white";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const staffPage = window.location.pathname.startsWith("/staff");
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="sticky top-0 z-30 border-b border-white/70 bg-canvas/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 lg:px-8">
-          <a href="/" className="flex items-center gap-3" aria-label="LinePilot customer home">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-aqua shadow-sm">
-              <Route size={22} aria-hidden="true" />
-            </span>
-            <span>
-              <span className="block font-display text-xl font-bold leading-none tracking-tight">LinePilot</span>
-              <span className="mt-1 hidden text-[10px] font-bold uppercase tracking-[0.18em] text-ink/40 sm:block">
-                Live service queues
-              </span>
-            </span>
-          </a>
+    <div className="min-h-screen lg:flex">
+      <aside className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 bg-night px-4 py-3 text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:flex-nowrap lg:items-stretch lg:justify-start lg:gap-9 lg:px-4 lg:pb-5 lg:pt-7">
+        <a href="/" className="flex items-center gap-3 rounded-[10px] lg:px-2" aria-label="LinePilot home">
+          <span className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-night-raised">
+            <LinePilotMark />
+          </span>
+          <span>
+            <span className="block font-display text-xl font-bold leading-tight tracking-[-0.02em]">LinePilot</span>
+            <span className="hidden text-xs text-night-muted sm:block">Live service queues</span>
+          </span>
+        </a>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 md:inline-flex">
-              <Radio size={13} aria-hidden="true" /> Live
-            </span>
-            <nav className="flex items-center gap-1 rounded-2xl border border-ink/10 bg-white/80 p-1" aria-label="Primary navigation">
-              <a href="/" className={navClass(!staffPage)}>Join queue</a>
-              <a href="/staff" className={navClass(staffPage)}>
-                <span className="inline-flex items-center gap-2">
-                  <Gauge size={16} aria-hidden="true" /> Staff console
-                </span>
-              </a>
-            </nav>
+        <nav className="flex gap-1 lg:flex-col" aria-label="Primary navigation">
+          <a href="/" className={navClass(!staffPage)} aria-current={!staffPage ? "page" : undefined}>Join a queue</a>
+          <a href="/staff" className={navClass(staffPage)} aria-current={staffPage ? "page" : undefined}>Staff console</a>
+        </nav>
+
+        <div className="mt-auto hidden flex-col gap-5 lg:flex">
+          <div className="flex items-start gap-2.5 rounded-xl border border-white/10 p-3">
+            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-aqua" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-night-muted">
+              <span className="block text-[13px] font-bold text-white">Server-sent events</span>
+              Claims use <code className="text-[11px]">FOR UPDATE SKIP LOCKED</code>, so two counters never call the same person.
+            </p>
+          </div>
+          <div className="flex flex-col gap-0.5 border-t border-white/10 pt-4">
+            <p className="px-3 pb-1.5 text-xs text-night-muted">Also by Yashwardhan</p>
+            <a href="https://balance-trail.vercel.app" className={siblingLinkClass}><BalanceTrailMark /> BalanceTrail</a>
+            <a href="https://signaldock-one.vercel.app" className={siblingLinkClass}><SignalDockMark /> SignalDock</a>
+            <a href="https://github.com/YashwardhanV/Line-Pilot" className={siblingLinkClass}><Code2 size={18} aria-hidden="true" /> Source on GitHub</a>
           </div>
         </div>
-      </header>
+      </aside>
 
-      <main>{children}</main>
-
-      <footer className="mx-auto flex max-w-7xl flex-col gap-2 border-t border-ink/10 px-5 py-8 text-sm text-ink/55 sm:flex-row sm:items-center sm:justify-between lg:px-8">
-        <p><span className="font-semibold text-ink">LinePilot</span> by Yashwardhan Verma.</p>
-        <p>Fair ordering · Transaction-safe claims · Live SSE updates</p>
-      </footer>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main className="flex-1">{children}</main>
+        <footer className="mx-5 flex flex-col gap-1 border-t border-line py-6 text-[13px] text-muted sm:flex-row sm:justify-between lg:mx-10">
+          <p><span className="font-semibold text-ink">LinePilot</span> by Yashwardhan Verma</p>
+          <p>Fair ordering · Transaction-safe claims · Live SSE updates</p>
+        </footer>
+      </div>
     </div>
   );
 }
